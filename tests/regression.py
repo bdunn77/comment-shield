@@ -10,6 +10,7 @@ EXT = Path(os.environ.get('CS_EXTENSION_DIR', '/a0/usr/browser-extensions/commen
 CHROME = os.environ.get('CS_CHROME', '/a0/tmp/playwright/chromium-1228/chrome-linux64/chrome')
 ASSETS = Path(os.environ['CS_SCREENSHOTS']) if 'CS_SCREENSHOTS' in os.environ else None
 URL = 'https://www.youtube.com/watch?v=fixture0001'
+MY_URL = 'https://www.youtube.com/watch?v=fixture0002'
 
 HEART = '''<span id="heart-button"><button aria-pressed="false" aria-label="Heart" onclick="var p=this.getAttribute(&quot;aria-pressed&quot;)===&quot;true&quot;;this.setAttribute(&quot;aria-pressed&quot;,p?&quot;false&quot;:&quot;true&quot;);this.setAttribute(&quot;aria-label&quot;,p?&quot;Heart&quot;:&quot;Remove heart&quot;)">Heart</button></span>'''
 
@@ -26,6 +27,31 @@ HTML = '<!doctype html><html><body><output role="status" hidden></output><ytd-co
     ('c001','critical','The sound level is too quiet in the second half and the source should be clearer.'),
     ('h001','harsh','You are an idiot.'), ('s001','spam','Subscribe to my channel')]) + '</ytd-comments></body></html>'
 
+# A second fixture with a real viewer identity: one comment by somebody else, one
+# top-level comment of my own, and one of my own replies nested under the other
+# person's thread. 'My replies' must list my two items and never the stranger's.
+MINE_THUMB = 'https://yt3.ggpht.com/mine-avatar=s88'
+MY_HTML = '<!doctype html><html><body>' + \
+    f'<div id="avatar-btn"><img src="{MINE_THUMB}" alt="Short King Shorts"></div>' + \
+    '<output role="status" hidden></output><ytd-comments id="comments"><div id="header">Comments</div>' + \
+    '<ytd-comment-thread-renderer><ytd-comment-view-model>' + \
+    '<a href="?v=fixture0002&lc=o001">time</a><span id="author-text">Someone</span>' + \
+    '<div id="comment-container"><div id="content-text">A warm and specific comment from somebody else.</div></div>' + \
+    '</ytd-comment-view-model><div id="replies"><ytd-comment-view-model>' + \
+    '<span id="vote-count-middle">7</span>' + \
+    '<a href="?v=fixture0002&lc=m002">time</a>' + \
+    f'<span id="author-thumbnail"><img src="{MINE_THUMB}" alt="Short King Shorts"></span>' + \
+    '<span id="author-text">@ShortKingShortsReal</span>' + \
+    '<div id="content-text">My own reply to that person.</div><span id="vote-count-middle">2</span>' + \
+    '</ytd-comment-view-model></div></ytd-comment-thread-renderer>' + \
+    '<ytd-comment-thread-renderer><ytd-comment-view-model>' + \
+    '<a href="?v=fixture0002&lc=m001">time</a>' + \
+    f'<span id="author-thumbnail"><img src="{MINE_THUMB}" alt="Short King Shorts"></span>' + \
+    '<span id="author-text">@ShortKingShortsReal</span>' + \
+    '<div id="content-text">My own top level comment on this video.</div>' + \
+    '<span id="vote-count-middle">5</span>' + \
+    '</ytd-comment-view-model></ytd-comment-thread-renderer></ytd-comments></body></html>'
+
 with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(profile, executable_path=CHROME, headless=True,
         args=[f'--disable-extensions-except={EXT}', f'--load-extension={EXT}', '--no-sandbox'])
@@ -35,8 +61,10 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
         '<ytd-comment-view-model><a href="?v=shorts001&lc=sc%d">t</a><span id="author-text">Viewer</span><div id="content-text">%s</div><span id="vote-count-middle">3</span></ytd-comment-view-model>' % (i, t)
         for i, t in enumerate(['Shorts comment that is warm and specific.', 'The audio mix could be clearer here.'])) + '</ytd-comments></ytd-engagement-panel-section-list-renderer></ytd-shorts></body></html>'
     def serve(r):
-        path = r.request.url.split('?')[0]
-        if path == 'https://www.youtube.com/watch': return r.fulfill(content_type='text/html', body=HTML)
+        url = r.request.url
+        path = url.split('?')[0]
+        if path == 'https://www.youtube.com/watch':
+            return r.fulfill(content_type='text/html', body=MY_HTML if 'v=fixture0002' in url else HTML)
         if path == 'https://www.youtube.com/shorts/shorts001': return r.fulfill(content_type='text/html', body=SHORTS)
         return r.abort()
     ctx.route(re.compile(r'^https?://'), serve)
@@ -299,6 +327,32 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     page.set_viewport_size({'width': 360, 'height': 700})
     narrow = shorts_panel.bounding_box()
     assert narrow and narrow['x'] >= 0 and narrow['x'] + narrow['width'] <= 360
+    # 'My replies': your own comments and replies on this video, verdict or not.
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    page.goto(MY_URL)
+    page.locator('.cs-ext-open').click()
+    mine_panel = page.locator('#cs-ext-panel')
+    mine_panel.locator('[data-mode=mine]').click()
+    expect(mine_panel.locator('.cs-ext-card')).to_have_count(2)
+    assert [c.get_attribute('data-cid') for c in mine_panel.locator('.cs-ext-card').all()] == ['m002','m001']
+    # Own comments render before anyone judged them, and carry no verdict label.
+    expect(mine_panel.locator('.cs-ext-tag')).to_have_count(0)
+    # The reply card shows the comment it answers; a top-level comment shows none.
+    assert 'warm and specific' in mine_panel.locator('[data-cid=m002] .cs-ext-thread').inner_text()
+    expect(mine_panel.locator('[data-cid=m001] .cs-ext-thread')).to_have_count(0)
+    # You never draft a reply to yourself from this view.
+    expect(mine_panel.locator('[data-inline]')).to_have_count(0)
+    expect(mine_panel.locator('[data-mark]')).to_have_count(0)
+    expect(mine_panel.locator('.cs-ext-digest')).to_contain_text('2 comments by you')
+    # Answer-filter chips and the sort order belong to the reading views only.
+    assert mine_panel.locator('.cs-ext-chips').evaluate("el => getComputedStyle(el).display") == 'none'
+    mine_panel.locator('[data-mode=list]').click()
+    assert mine_panel.locator('.cs-ext-chips').evaluate("el => getComputedStyle(el).display") != 'none'
+    # My own comments must stay out of the reading list: only o001 is answerable.
+    expect(mine_panel.locator('.cs-ext-card')).to_have_count(1)
+    assert mine_panel.locator('.cs-ext-card').first.get_attribute('data-cid') == 'o001'
+    mine_panel.locator('[data-mode=mine]').click()
+    expect(mine_panel.locator('.cs-ext-card')).to_have_count(2)
     page.close()
     options.on('dialog', lambda dialog: dialog.accept())
     options.locator('#clearHistory').click()
@@ -306,5 +360,6 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     assert sw.evaluate("async () => (await chrome.storage.local.get(['cs_verdicts','cs_pending','cs_replied','cs_settings'])).cs_settings.api_key === 'fixture-key-not-a-real-secret' && !Object.keys(await chrome.storage.local.get(['cs_verdicts','cs_pending','cs_replied'])).length")
     print('PRIVACY PASS: no cloud calls without consent, key and opt-in not exported, history cleared without removing settings.')
     print('SHORTS PASS: badge mounted in the engagement panel, comment collected, panel rendered.')
+    print('MY REPLIES PASS: own comments and replies listed verdict-free, parent context shown, no self-drafting, chips hidden, own items kept out of the reading list.')
     print('PASS: manifest loads; provider URL normalization, persistence, and routing; key-free export; simultaneous storage updates; options Save/Test; cold/cached/forced/429 judging; visible verdict refresh with scroll retention; filters/blackout/mode switch; themes; redraft; like and heart toggle both ways with page confirmation and ghost default styling; Shorts engagement-panel badge and comments; no automatic submission; unrelated toast ignored; manual reply confirmation/queue update; close; persisted reply after reload.')
     ctx.close()

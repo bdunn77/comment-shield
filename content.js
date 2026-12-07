@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var BUILD = '1.2.2';
+  var BUILD = '1.2.3';
   var VERDICT_KEY = 'cs_verdicts';
   var REPLIED_KEY = 'cs_replied';
   var PENDING_KEY = 'cs_pending';
@@ -548,6 +548,11 @@
   }
 
   function goodComments() {
+    if (ui.mode === 'mine') {
+      // Everything the viewer wrote on this video, in page order. A verdict is NOT
+      // required here: your own words are worth re-reading before anyone judged them.
+      return itemsFromPage().filter(function (it) { return it.mine; });
+    }
     var list = itemsFromPage().filter(cardAllowed);
     if (ui.mode === 'queue') {
       // The queue is optimistic: a person who took the time to write something
@@ -610,7 +615,7 @@
   }
 
   function cardHtml(it, i) {
-    var v = memory[it.id];
+    var v = memory[it.id] || null;
     var long = (it.text || '').length > 220;
     var when = replied[it.id]
       ? '<span class="cs-ext-sent">Replied ' + esc(timeAgo(replied[it.id])) + '</span>'
@@ -619,7 +624,7 @@
     // filler word like 'unremarkable'. That reads as noise and makes the whole
     // field look broken, so only genuinely informative reasons are shown.
     var GENERIC_REASONS = ['unremarkable', 'none', 'n/a', 'na', 'nothing', 'neutral', 'no reason', 'ordinary', 'generic'];
-    var reasonText = String(v.reason || '').trim();
+    var reasonText = String((v && v.reason) || '').trim();
     var reason = (reasonText && GENERIC_REASONS.indexOf(reasonText.toLowerCase()) === -1)
       ? '<div class="cs-ext-reason">' + esc(reasonText) + '</div>'
       : '';
@@ -628,15 +633,16 @@
     return '<article class="cs-ext-card' + (replied[it.id] ? ' cs-ext-answered' : '') + '" data-index="' + i + '" data-cid="' + esc(it.id) + '">' +
       '<div class="cs-ext-top"><span class="cs-ext-author">' + esc(it.author || 'viewer') + '</span>' +
       '<span class="cs-ext-likes">' + esc(it.likes || '0') + '</span>' +
-      '<span class="cs-ext-tag ' + esc(v.label) + '">' + esc(v.label) + '</span>' + when + '</div>' +
-      body + reason +
+      (v ? '<span class="cs-ext-tag ' + esc(v.label) + '">' + esc(v.label) + '</span>' : '') + when + '</div>' +
+      body + (it.mine && !it.isRoot && it.thread
+        ? '<div class="cs-ext-thread">Replying to: ' + esc(String(it.thread).slice(0, 160)) + '</div>' : '') + reason +
       '<div class="cs-ext-actions">' +
-      '<button class="cs-ext-inline" data-inline="' + esc(it.id) + '" type="button" title="' +
+      (it.mine ? '' : '<button class="cs-ext-inline" data-inline="' + esc(it.id) + '" type="button" title="' +
         (pendingReplies[it.id]
           ? 'Generate a different reply and replace the draft in the box'
           : 'Put the draft in the box so you can edit it, then press Reply yourself') +
-        '">' + (pendingReplies[it.id] ? 'Redraft' : 'Draft only') + '</button>' +
-      (replied[it.id] ? '' : '<button class="cs-ext-mark" data-mark="' + esc(it.id) + '" type="button" title="I already posted my reply to this comment">Mark replied</button>') +
+        '">' + (pendingReplies[it.id] ? 'Redraft' : 'Draft only') + '</button>') +
+      (it.mine || replied[it.id] ? '' : '<button class="cs-ext-mark" data-mark="' + esc(it.id) + '" type="button" title="I already posted my reply to this comment">Mark replied</button>') +
       '<button class="cs-ext-like' + (it.liked === true ? ' cs-ext-liked' : '') + '" data-like="' + esc(it.id) + '"' +
         (it.liked === true ? ' title="Unlike this comment"' : ' title="Like this comment on YouTube"') +
         ' type="button" aria-pressed="' + (it.liked === true) + '">' + (it.liked === true ? '👍 Liked' : '👍 Like') + '</button>' +
@@ -661,6 +667,7 @@
     if (!good.length) {
       var items = itemsFromPage();
       var msg = !items.length ? 'No comments loaded. Scroll to the comments first.' :
+        ui.mode === 'mine' ? 'You have not commented on this video yet.' :
         !items.some(function (it) { return !!memory[it.id]; }) ? 'Comments are loaded. Press Judge.' :
         !items.some(panelEligible) ? 'No kind or neutral comments are available in the panel.' :
         ui.mode === 'queue' ? 'No matching comments waiting for a reply.' : 'No comments match your selected filters.';
@@ -806,6 +813,7 @@
       '<div class="cs-ext-bar">' +
       '<button class="cs-ext-mode" data-mode="list" type="button">All</button>' +
       '<button class="cs-ext-mode" data-mode="queue" type="button">Reply queue</button>' +
+      '<button class="cs-ext-mode" data-mode="mine" type="button" title="Every comment and reply you wrote on this video">My replies</button>' +
       '<span class="cs-ext-spacer"></span>' +
       '<select class="cs-ext-sort" aria-label="Sort comments"><option value="likes">Most liked</option><option value="least">Least liked</option><option value="unanswered">Unanswered</option><option value="replies">Threaded</option><option value="newest">Page order</option></select>' +
       '</div>' +
@@ -839,6 +847,9 @@
     panel.querySelectorAll('.cs-ext-mode').forEach(function (b) {
       b.classList.toggle('cs-ext-on', b.getAttribute('data-mode') === ui.mode);
     });
+    // 'My replies' is a review view: the kind/neutral chips and the sort order
+    // describe comments to answer, not your own words.
+    panel.classList.toggle('cs-ext-mineview', ui.mode === 'mine');
     var sortEl = panel.querySelector('.cs-ext-sort');
     if (sortEl) sortEl.value = ui.sort;
     var chips = panel.querySelector('.cs-ext-chips');
@@ -868,6 +879,13 @@
     if (!panel) return;
     var el = panel.querySelector('.cs-ext-digest');
     if (!el) return;
+    if (ui.mode === 'mine') {
+      var own = itemsFromPage().filter(function (it) { return it.mine; });
+      var ownText = own.length ? '<strong>' + own.length + '</strong> comment' +
+        (own.length === 1 ? '' : 's') + ' by you on this video' : '';
+      if (el.innerHTML !== ownText) el.innerHTML = ownText;
+      return;
+    }
     // Count only from memory, the same source the list renders from. Counting from
     // page attributes instead let the digest claim '20 waiting' while the list said
     // 'nothing judged' — three panels disagreeing at once.

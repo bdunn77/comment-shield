@@ -222,6 +222,21 @@ html:not([dark]) .cs-ext-withheld::after {
 .cs-ext-reason { font-size: 10.5px !important; color: #93a3b8 !important; font-style: italic !important; margin-top: 5px !important; }
 .cs-ext-sent { font-size: 10px !important; color: #34d399 !important; font-weight: 700 !important; margin-left: auto !important; }
 .cs-ext-card.cs-ext-answered { opacity: .72 !important; }
+/* 'My replies' is a review view of your own words: comment labels and the sort
+   control describe comments to answer, so they are hidden while it is active. */
+#cs-ext-panel.cs-ext-mineview .cs-ext-chips,
+#cs-ext-panel.cs-ext-mineview .cs-ext-sort { display: none !important; }
+#cs-ext-panel.cs-ext-mineview .cs-ext-card { opacity: 1 !important; }
+#cs-ext-panel.cs-ext-mineview .cs-ext-card::before {
+  content: 'YOU' !important; display: block !important; font-size: 9px !important;
+  font-weight: 800 !important; letter-spacing: .08em !important; color: #60a5fa !important;
+  margin-bottom: 4px !important;
+}
+.cs-ext-thread {
+  font-size: 10.5px !important; color: #93a3b8 !important; border-left: 2px solid #374151 !important;
+  padding: 3px 0 3px 7px !important; margin-top: 6px !important; line-height: 1.45 !important;
+}
+html:not([dark]) .cs-ext-thread { color: #6b7280 !important; border-left-color: #d1d5db !important; }
 .cs-ext-clamp { display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; }
 .cs-ext-more {
   font-family: inherit !important; font-size: 10.5px !important; font-weight: 650 !important;

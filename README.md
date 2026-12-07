@@ -10,6 +10,9 @@ A Chrome extension (Manifest V3) that filters and manages YouTube comments.
 - Drafts replies into YouTube's own editor. It never submits a reply for you.
 - Adds or removes a like, and a creator heart where YouTube offers one, directly from the panel.
 - Detects when you post a reply and marks the card as answered.
+- **My replies** view: lists every comment and reply you wrote on the video, with the
+  comment each reply answers, so you can see what you already said. It needs no judging
+  and hides the kind/neutral filters, which only describe comments to answer.
 - Works on regular watch pages and on Shorts.
 
 ## Providers

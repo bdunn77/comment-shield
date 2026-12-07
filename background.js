@@ -1,6 +1,8 @@
 /* Comment Shield — local state and optional OpenAI-compatible requests. */
-const DEFAULT_BASE = 'https://llm.agent-zero.ai/v1';
-const DEFAULT_MODEL = 'e2ee-deepseek-v4-1-flash-1017-abliterated';
+// Ships EMPTY on purpose: the user supplies their own OpenAI-compatible provider.
+// Nothing is contacted until they enter a base URL, model and key in Settings.
+const DEFAULT_BASE = '';
+const DEFAULT_MODEL = '';
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 
 const DEFAULTS = {

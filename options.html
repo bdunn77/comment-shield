@@ -49,20 +49,37 @@
     </div>
 
     <div class="field">
+      <label for="preset">Provider</label>
+      <select id="preset">
+        <option value="">Choose one to fill in the fields below…</option>
+        <option value="openai">OpenAI (api.openai.com)</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="groq">Groq</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="together">Together AI</option>
+        <option value="mistral">Mistral</option>
+        <option value="ollama">Ollama (local, own machine)</option>
+      </select>
+      <div class="hint">Fills in the base URL and a model id. Any other OpenAI-compatible service works too — just type its URL by hand.</div>
+    </div>
+
+    <div class="field">
       <label for="api_base">API base URL</label>
       <input id="api_base" type="url" spellcheck="false" autocomplete="off" placeholder="https://api.openai.com/v1">
-      <div class="hint">Any HTTPS endpoint compatible with POST /chat/completions. Include the version path if your provider uses one (for example https://api.openai.com/v1). Local loopback is also accepted.</div>
+      <div class="hint">Any HTTPS endpoint compatible with POST /chat/completions. Include the version path if your provider uses one (for example <code>https://api.openai.com/v1</code>). Local loopback is also accepted.</div>
     </div>
 
     <div class="field">
       <label for="model">Model id</label>
-      <input id="model" type="text" placeholder="e2ee-deepseek-v4-1-flash-1017-abliterated">
+      <input id="model" type="text" placeholder="gpt-4o-mini">
+      <div class="hint">The exact model name your provider expects. For OpenAI that is something like <code>gpt-4o-mini</code> or <code>gpt-4.1-mini</code>.</div>
     </div>
 
     <div class="field">
       <label for="api_key">API key</label>
       <input id="api_key" type="password" placeholder="sk-…">
       <div class="hint">Use your own provider key. It stays in this browser profile and is sent only to that provider for authentication.</div>
+      <div class="hint"><b>Using OpenAI?</b> This needs an API key from <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a> with billing enabled. A ChatGPT Plus or Pro subscription does <b>not</b> include API access and cannot be signed into here — the two are billed separately.</div>
     </div>
 
     <div class="field">

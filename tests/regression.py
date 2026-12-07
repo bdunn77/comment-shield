@@ -84,10 +84,20 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     }; }''')
     options = ctx.new_page(); options.goto(sw.url.rsplit('/',1)[0]+'/options.html')
     options.on('pageerror', lambda error: print('OPTIONS ERROR:', error, flush=True))
-    expect(options.locator('#api_base')).to_have_value('https://llm.agent-zero.ai/v1')
+    # Ships empty: nothing is contacted until the user configures a provider.
+    expect(options.locator('#api_base')).to_have_value('')
+    expect(options.locator('#model')).to_have_value('')
     if ASSETS:
         options.set_viewport_size({'width': 1280, 'height': 800})
         options.screenshot(path=str(ASSETS / 'screenshot-02-settings.png'), animations='disabled')
+    # With no provider chosen, saving cloud AI must explain itself instead of failing silently.
+    options.locator('#cloudEnabled').check(); options.locator('#save').click()
+    expect(options.locator('#status')).to_contain_text('Choose a provider')
+    options.locator('#cloudEnabled').uncheck()
+    assert all('Choose a provider' in t or 'API base' in t for t in [options.locator('#status').inner_text()])
+    options.locator('#preset').select_option('openai')
+    expect(options.locator('#api_base')).to_have_value('https://api.openai.com/v1')
+    expect(options.locator('#model')).to_have_value('gpt-4o-mini')
     options.locator('#api_key').fill('fixture-key-not-a-real-secret'); options.locator('#save').click()
     expect(options.locator('#cloudEnabled')).not_to_be_checked()
     assert sw.evaluate("""async () => {
@@ -96,7 +106,18 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
       return judged.results[0].source === 'keywords' && draft.source === 'offline' &&
         !(await handleTest()).ok && !(await handleThemes({texts:['Well done!']})).ok && calls.length === 0;
     }""")
+    # Cloud AI cannot be saved for use until the provider origin is granted.
     options.locator('#cloudEnabled').check(); options.locator('#save').click()
+    expect(options.locator('#status')).to_contain_text('Click Allow this provider')
+    # Chrome cannot show a real permission prompt in the harness, so approve it the way
+    # a user would and confirm the page then reports success.
+    # Both the options page and the worker must see the grant: the worker checks the
+    # permission before installing the header rule for the approved provider.
+    options.evaluate("() => { chrome.permissions.request = async () => true; chrome.permissions.contains = async () => true; }")
+    sw.evaluate("() => { chrome.permissions.contains = async () => true; }")
+    options.locator('#grant').click()
+    expect(options.locator('#status')).to_contain_text('Provider access granted')
+    options.locator('#save').click()
     expect(options.locator('#status')).to_have_text('Saved.')
     options.locator('#test').click(); expect(options.locator('#status')).to_contain_text('Model answered')
     # Provider routing: base URLs keep their own path; only a bare host gets /v1.
@@ -115,7 +136,7 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     assert sw.evaluate("() => { try { providerUrl('http://example.com/v1'); return false; } catch { return true; } }")
     options.locator('#api_base').fill('https://gateway.example.com/openai/deployments/demo')
     options.locator('#model').fill('demo-model')
-    options.locator('#save').click(); expect(options.locator('#status')).to_contain_text('Saved. Click Allow this provider')
+    options.locator('#save').click(); expect(options.locator('#status')).to_contain_text('Saved')
     saved = sw.evaluate("async () => (await chrome.storage.local.get('cs_settings')).cs_settings")
     assert saved['api_base'] == 'https://gateway.example.com/openai/deployments/demo' and saved['api_key'] == 'fixture-key-not-a-real-secret'
     # Prove requests use the user's base, without granting a real permission.
@@ -134,8 +155,8 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     assert saved['api_base'] == 'https://gateway.example.com/openai/deployments/demo'
     assert saved['model'] == 'demo-model' and saved['api_key'] == 'custom-provider-key'
     # Restore the default provider for the rest of the checks.
-    options.locator('#api_base').fill('https://llm.agent-zero.ai/v1')
-    options.locator('#model').fill('e2ee-deepseek-v4-1-flash-1017-abliterated')
+    options.locator('#api_base').fill('https://api.openai.com/v1')
+    options.locator('#model').fill('gpt-4o-mini')
     options.locator('#api_key').fill('fixture-key-not-a-real-secret')
     options.locator('#save').click(); expect(options.locator('#status')).to_have_text('Saved.')
     with options.expect_download() as saved:
@@ -307,7 +328,7 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     expect(panel.locator('.cs-ext-stats')).to_contain_text('5 keyword fallback')
     expect(panel.locator('.cs-ext-stats')).to_contain_text('HTTP 429')
     assert 'critical' not in panel.locator('.cs-ext-tag').all_text_contents()
-    assert all(u == 'https://llm.agent-zero.ai/v1/chat/completions' for u in sw.evaluate('calls'))
+    assert all(u == 'https://api.openai.com/v1/chat/completions' for u in sw.evaluate('calls'))
     options.locator('#redactMode').select_option('hide'); options.locator('#save').click()
     expect(page.locator('ytd-comment-thread-renderer').nth(3)).to_be_hidden()
     options.locator('#redactMode').select_option('redact'); options.locator('#save').click()

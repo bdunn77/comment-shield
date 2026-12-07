@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   var DEFAULTS = {
-    api_base: 'https://llm.agent-zero.ai/v1',
-    model: 'e2ee-deepseek-v4-1-flash-1017-abliterated',
+    api_base: '',
+    model: '',
     api_key: '',
     cloudEnabled: false,
     redactMode: 'redact',
@@ -14,6 +14,31 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // Ready-made providers so nobody has to guess a base URL. Selecting one fills the
+  // base and a sensible model id; the key is always the user's own.
+  var PRESETS = {
+    openai: { base: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+    openrouter: { base: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
+    groq: { base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+    deepseek: { base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+    together: { base: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
+    mistral: { base: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
+    ollama: { base: 'http://localhost:11434/v1', model: 'llama3.1' },
+  };
+
+  var presetEl = $('preset');
+  if (presetEl) {
+    presetEl.addEventListener('change', function () {
+      var p = PRESETS[presetEl.value];
+      if (!p) return;
+      $('api_base').value = p.base;
+      if (!$('model').value.trim() || Object.keys(PRESETS).some(function (k) { return PRESETS[k].model === $('model').value.trim(); })) {
+        $('model').value = p.model;
+      }
+      status('Filled in ' + p.base + ' — now paste your own API key, then Save and Allow this provider.', 'ok');
+    });
+  }
+
   function status(message, kind) {
     var el = $('status');
     el.textContent = message;
@@ -23,8 +48,8 @@
   function load() {
     chrome.storage.local.get(['cs_settings'], function (got) {
       var cfg = Object.assign({}, DEFAULTS, (got && got.cs_settings) || {});
-      $('api_base').value = cfg.api_base || DEFAULTS.api_base;
-      $('model').value = cfg.model || DEFAULTS.model;
+      $('api_base').value = cfg.api_base || '';
+      $('model').value = cfg.model || '';
       $('api_key').value = cfg.api_key || '';
       $('cloudEnabled').checked = cfg.cloudEnabled === true;
       $('batch').value = cfg.batch || 15;
@@ -49,6 +74,7 @@
 
   function provider() {
     var raw = $('api_base').value.trim();
+    if (!raw) throw new Error('Choose a provider above, or paste an OpenAI-compatible base URL such as https://api.openai.com/v1.');
     var url = new URL(raw);
     var local = ['localhost', '127.0.0.1'].indexOf(url.hostname) !== -1;
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {

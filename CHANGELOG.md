@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to Comment Shield. This project uses semantic versioning.
+
+## 1.3.0
+
+- **Cloud AI now ships empty.** No default provider, no default model. Nothing is contacted
+  until the user chooses one. Removes the publisher-run gateway as an implicit default.
+- **Provider presets** in Settings: OpenAI, OpenRouter, Groq, DeepSeek, Together AI, Mistral
+  and local Ollama, each filling in a base URL and model id.
+- Clear guidance that a ChatGPT Plus/Pro subscription is **not** API access.
+- README rewritten for GitHub discovery: install paths, provider setup, data handling,
+  and the OpenAI subscription-vs-API distinction.
+- Adds `CONTRIBUTING.md`, `SECURITY.md`, issue templates and in-repo screenshots.
+
+## 1.2.3
+
+- **My replies** view: every comment and reply you wrote on the video, with the comment each
+  reply answers. Needs no judging; hides the answer-filter chips and sort control.
+- MIT `LICENSE` added.
+- Cleaner store/build ZIP (no tests, no metadata).
+
+## 1.2.2
+
+- Draggable panel, least-liked sort, reaction detection fixes, more reliable reply tracking.
+
+## 1.1.0
+
+- Panel, judgement labels, reply queue, drafts, likes and creator hearts, Shorts support,
+  optional OpenAI-compatible provider.
+
+## 1.0.0
+
+- First packaged build.

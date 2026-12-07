@@ -353,6 +353,8 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     assert mine_panel.locator('.cs-ext-card').first.get_attribute('data-cid') == 'o001'
     mine_panel.locator('[data-mode=mine]').click()
     expect(mine_panel.locator('.cs-ext-card')).to_have_count(2)
+    if ASSETS:
+        page.screenshot(path=str(ASSETS / 'screenshot-03-my-replies.png'), animations='disabled')
     page.close()
     options.on('dialog', lambda dialog: dialog.accept())
     options.locator('#clearHistory').click()

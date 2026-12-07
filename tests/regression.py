@@ -13,16 +13,16 @@ URL = 'https://www.youtube.com/watch?v=fixture0001'
 
 HEART = '''<span id="heart-button"><button aria-pressed="false" aria-label="Heart" onclick="var p=this.getAttribute(&quot;aria-pressed&quot;)===&quot;true&quot;;this.setAttribute(&quot;aria-pressed&quot;,p?&quot;false&quot;:&quot;true&quot;);this.setAttribute(&quot;aria-label&quot;,p?&quot;Heart&quot;:&quot;Remove heart&quot;)">Heart</button></span>'''
 
-def thread(cid, label, body, heart=''):
+def thread(cid, label, body, heart='', votes=12):
     return f'''<ytd-comment-thread-renderer><ytd-comment-view-model>
     <a href="?v=fixture0001&lc={cid}">time</a><span id="author-text">Viewer</span><div id="content-text">{body}</div>
-    <span id="vote-count-middle">12</span>{heart}<span id="like-button"><button aria-pressed="false" aria-label="like this comment" onclick="var p=this.getAttribute(&quot;aria-pressed&quot;)===&quot;true&quot;;this.setAttribute(&quot;aria-pressed&quot;,p?&quot;false&quot;:&quot;true&quot;);this.setAttribute(&quot;aria-label&quot;,p?&quot;like this comment&quot;:&quot;unlike this comment&quot;);this.closest(&quot;ytd-comment-view-model&quot;).querySelector(&quot;#vote-count-middle&quot;).textContent=p?&quot;12&quot;:&quot;13&quot;">like</button></span><div id="reply-button-end"><button onclick="this.parentElement.nextElementSibling.hidden=false">Reply</button></div>
+    <span id="vote-count-middle">{votes}</span>{heart}<span id="like-button"><button aria-pressed="false" aria-label="like this comment" onclick="var p=this.getAttribute(&quot;aria-pressed&quot;)===&quot;true&quot;;this.setAttribute(&quot;aria-pressed&quot;,p?&quot;false&quot;:&quot;true&quot;);this.setAttribute(&quot;aria-label&quot;,p?&quot;like this comment&quot;:&quot;unlike this comment&quot;);this.closest(&quot;ytd-comment-view-model&quot;).querySelector(&quot;#vote-count-middle&quot;).textContent=p?&quot;{votes}&quot;:&quot;{votes+1}&quot;">like</button></span><div id="reply-button-end"><button onclick="this.parentElement.nextElementSibling.hidden=false">Reply</button></div>
     <ytd-commentbox hidden><div contenteditable="true"></div><div id="submit-button"><button onclick="document.body.dataset.posts=String(1+Number(document.body.dataset.posts||0));this.closest('ytd-commentbox').hidden=true;document.querySelector('output').textContent='Reply posted';document.querySelector('output').hidden=false">Reply</button></div></ytd-commentbox>
     </ytd-comment-view-model></ytd-comment-thread-renderer>'''
 
 HTML = '<!doctype html><html><body><output role="status" hidden></output><ytd-comments id="comments"><div id="header">Comments</div>' + ''.join(thread(*x) for x in [
     ('k001','kind','Thank you, this video was genuinely helpful and covered the subject really well.', HEART),
-    ('n001','neutral','The presenter speaks after the interview begins.'),
+    ('n001','neutral','The presenter speaks after the interview begins.', '', 4),
     ('c001','critical','The sound level is too quiet in the second half and the source should be clearer.'),
     ('h001','harsh','You are an idiot.'), ('s001','spam','Subscribe to my channel')]) + '</ytd-comments></body></html>'
 
@@ -115,19 +115,64 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     exported = json.loads(Path(saved.value.path()).read_text())
     assert not {'api_key','cloudEnabled'} & exported.keys()
     assert sw.evaluate("""async () => {
-      await Promise.all(['other-tab-a','other-tab-b'].map(id => saveEntries({type:'save-entry',key:'cs_overrides',id,value:'hide'})));
-      const {cs_overrides} = await chrome.storage.local.get('cs_overrides');
-      return cs_overrides['other-tab-a'] === 'hide' && cs_overrides['other-tab-b'] === 'hide';
+      await Promise.all(['other-tab-a','other-tab-b'].map(id => saveEntries({type:'save-entry',key:'cs_replied',id,value:'2026-01-01T00:00:00Z'})));
+      const {cs_replied} = await chrome.storage.local.get('cs_replied');
+      return cs_replied['other-tab-a'] === '2026-01-01T00:00:00Z' && cs_replied['other-tab-b'] === '2026-01-01T00:00:00Z';
     }""")
     page = ctx.new_page(); page.goto(URL)
     page.locator('.cs-ext-open').click()
     panel = page.locator('#cs-ext-panel')
     expect(panel.locator('.cs-ext-card')).to_have_count(2)
     assert panel.locator('.cs-ext-chip').all_text_contents() == ['kind','neutral']
+    # Sorting: most liked leads by default, least liked reverses it. Both cards
+    # share a like count in the fixture, so prove the mode wires up and renders.
+    sort_opts = panel.locator('.cs-ext-sort option').all_text_contents()
+    assert sort_opts == ['Most liked','Least liked','Unanswered','Threaded','Page order'], sort_opts
+    # k001 has 12 likes and n001 has 4, so the two modes must be strict opposites.
+    assert panel.locator('.cs-ext-card').first.get_attribute('data-cid') == 'k001'
+    panel.locator('.cs-ext-sort').select_option('least')
+    expect(panel.locator('.cs-ext-card')).to_have_count(2)
+    assert panel.locator('.cs-ext-sort').input_value() == 'least'
+    assert panel.locator('.cs-ext-card').first.get_attribute('data-cid') == 'n001', 'least liked must lead with the 4-like card'
+    assert panel.locator('.cs-ext-card').nth(1).get_attribute('data-cid') == 'k001'
+    panel.locator('.cs-ext-sort').select_option('likes')
+    assert panel.locator('.cs-ext-card').first.get_attribute('data-cid') == 'k001'
     assert panel.locator('.cs-ext-tag').all_text_contents() == ['kind','neutral']
     expect(page.locator('ytd-comment-thread-renderer').nth(3).locator('#content-text')).to_be_hidden()
     assert page.locator('ytd-comment-thread-renderer').nth(3).bounding_box()['height'] > 0
     expect(panel.locator('.cs-ext-stats')).to_contain_text('5 AI')
+    # Draggable panel: the header is the drag handle, the result is clamped to the
+    # viewport, it survives a reload, and double-clicking the header resets it.
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    start = panel.bounding_box()
+    handle = panel.locator('.cs-ext-head').bounding_box()
+    grip_x, grip_y = handle['x'] + 24, handle['y'] + handle['height'] / 2
+    page.mouse.move(grip_x, grip_y)
+    page.mouse.down()
+    page.mouse.move(grip_x - 320, grip_y + 160, steps=12)
+    page.mouse.up()
+    moved = panel.bounding_box()
+    assert abs(moved['x'] - start['x']) > 50 and abs(moved['y'] - start['y']) > 50, (start, moved)
+    assert moved['x'] >= 8 and moved['y'] >= 8, moved
+    assert moved['x'] + moved['width'] <= 1280 - 8, moved
+    assert moved['y'] + moved['height'] <= 800 - 8, moved
+    # The write is queued through the service worker, so give it a moment.
+    saved_pos = None
+    for _ in range(40):
+        saved_pos = sw.evaluate("async () => (await chrome.storage.local.get('cs_panel_pos')).cs_panel_pos")
+        if saved_pos: break
+        page.wait_for_timeout(50)
+    assert saved_pos and saved_pos['pos']['x'] == round(moved['x']) and saved_pos['pos']['y'] == round(moved['y']), saved_pos
+    # A header button must still be clickable, not swallowed by the drag handler.
+    panel.locator('[data-act=judge]').click()
+    page.reload(); page.locator('.cs-ext-open').click()
+    expect(panel.locator('.cs-ext-card')).to_have_count(2)
+    restored = panel.bounding_box()
+    assert abs(restored['x'] - moved['x']) < 2 and abs(restored['y'] - moved['y']) < 2, (moved, restored)
+    handle = panel.locator('.cs-ext-head').bounding_box()
+    page.mouse.dblclick(handle['x'] + 24, handle['y'] + handle['height'] / 2)
+    reset_box = panel.bounding_box()
+    assert abs(reset_box['x'] - start['x']) < 2 and abs(reset_box['y'] - start['y']) < 2, (start, reset_box)
     if ASSETS:
         page.set_viewport_size({'width': 1280, 'height': 800})
         page.evaluate("""() => {
@@ -171,6 +216,26 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     card.locator('[data-like]').click()
     expect(page.locator('ytd-comment-thread-renderer').first.locator('#like-button button')).to_have_attribute('aria-pressed','false')
     expect(card.locator('.cs-ext-status')).to_have_text('Like removed')
+    expect(card.locator('[data-like]')).to_have_text('👍 Like')
+    expect(card.locator('.cs-ext-likes')).to_have_text('12')
+    # Liking on YouTube itself must reach the panel while it is open (it used to be
+    # ignored: the page observer only watched for added comment nodes).
+    yt_like = page.locator('ytd-comment-thread-renderer').first.locator('#like-button button')
+    yt_like.click()
+    expect(yt_like).to_have_attribute('aria-pressed','true')
+    expect(card.locator('[data-like]')).to_have_text('👍 Liked', timeout=6000)
+    # Pressing the panel button on an already-liked comment must un-like it and must
+    # never leave the button stuck on 'Removing…' (the reported freeze).
+    card.locator('[data-like]').click()
+    expect(yt_like).to_have_attribute('aria-pressed','false')
+    expect(card.locator('[data-like]')).to_have_text('👍 Like')
+    expect(card.locator('.cs-ext-status')).to_have_text('Like removed')
+    assert card.locator('[data-like]').is_enabled()
+    # And the button still works afterwards, which it did not when the flag stuck.
+    card.locator('[data-like]').click()
+    expect(card.locator('[data-like]')).to_have_text('👍 Liked')
+    expect(card.locator('.cs-ext-likes')).to_have_text('13')
+    card.locator('[data-like]').click()
     expect(card.locator('[data-like]')).to_have_text('👍 Like')
     expect(card.locator('.cs-ext-likes')).to_have_text('12')
     card.locator('[data-like]').click()
@@ -238,7 +303,7 @@ with TemporaryDirectory(prefix='cs-regression-') as profile, sync_playwright() a
     options.on('dialog', lambda dialog: dialog.accept())
     options.locator('#clearHistory').click()
     expect(options.locator('#status')).to_contain_text('Local history cleared')
-    assert sw.evaluate("async () => (await chrome.storage.local.get(['cs_verdicts','cs_pending','cs_replied','cs_overrides','cs_settings'])).cs_settings.api_key === 'fixture-key-not-a-real-secret' && !Object.keys(await chrome.storage.local.get(['cs_verdicts','cs_pending','cs_replied','cs_overrides'])).length")
+    assert sw.evaluate("async () => (await chrome.storage.local.get(['cs_verdicts','cs_pending','cs_replied','cs_settings'])).cs_settings.api_key === 'fixture-key-not-a-real-secret' && !Object.keys(await chrome.storage.local.get(['cs_verdicts','cs_pending','cs_replied'])).length")
     print('PRIVACY PASS: no cloud calls without consent, key and opt-in not exported, history cleared without removing settings.')
     print('SHORTS PASS: badge mounted in the engagement panel, comment collected, panel rendered.')
     print('PASS: manifest loads; provider URL normalization, persistence, and routing; key-free export; simultaneous storage updates; options Save/Test; cold/cached/forced/429 judging; visible verdict refresh with scroll retention; filters/blackout/mode switch; themes; redraft; like and heart toggle both ways with page confirmation and ghost default styling; Shorts engagement-panel badge and comments; no automatic submission; unrelated toast ignored; manual reply confirmation/queue update; close; persisted reply after reload.')

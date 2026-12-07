@@ -351,7 +351,7 @@ async function handleThemes(payload) {
 
 // Serialize read/modify/write so simultaneous tabs cannot clobber each other's entries.
 let storageQueue = Promise.resolve();
-const historyKeys = ['cs_verdicts', 'cs_pending', 'cs_replied', 'cs_overrides'];
+const historyKeys = ['cs_verdicts', 'cs_pending', 'cs_replied', 'cs_panel_pos'];
 function clearHistory() {
   const write = storageQueue.then(() => chrome.storage.local.remove(historyKeys));
   storageQueue = write.catch(() => {});

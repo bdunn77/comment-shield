@@ -164,7 +164,7 @@
   });
 
   $('clearHistory').addEventListener('click', function () {
-    if (!confirm('Clear local verdicts, drafts, reply history and overrides? Settings and your API key will be kept.')) return;
+    if (!confirm('Clear local verdicts, drafts and reply history? Settings and your API key will be kept.')) return;
     chrome.runtime.sendMessage({ type: 'clear-history' }, function (res) {
       if (chrome.runtime.lastError || !res?.ok) { status('Could not clear local history.', 'bad'); return; }
       status('Local history cleared. Open YouTube pages may build a new cache.', 'ok');

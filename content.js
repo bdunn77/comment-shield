@@ -17,11 +17,10 @@
 (function () {
   'use strict';
 
-  var BUILD = '1.1.0';
+  var BUILD = '1.2.2';
   var VERDICT_KEY = 'cs_verdicts';
   var REPLIED_KEY = 'cs_replied';
   var PENDING_KEY = 'cs_pending';
-  var OVERRIDE_KEY = 'cs_overrides';
   var PANEL_ID = 'cs-ext-panel';
   var HIDE_ATTR = 'data-cs-hidden';
   var CLASSIFIED_ATTR = 'data-cs-done';
@@ -38,10 +37,13 @@
 
   var memory = {};      // commentId -> verdict, mirror of storage
   var replied = {};     // commentId -> ms timestamp when a reply was sent
-  var overrides = {};   // commentId -> 'show' | 'hide', the user's own correction
   var settings = {};    // full cs_settings object
   var stats = { shown: 0, hidden: 0 };
   var panelOpen = false;
+  var POS_KEY = 'cs_panel_pos';   // { x, y } of the panel's top-left corner, viewport px
+  var panelPos = null;            // null means: use the CSS default corner
+  var dragState = null;
+  var panelSizeObserver = null;
   var busy = false;
   var judgeStatus = '';
   var queuedJudge = 0;
@@ -67,11 +69,22 @@
 
   function loadCache() {
     return new Promise(function (resolve) {
-      chrome.storage.local.get([VERDICT_KEY, REPLIED_KEY, OVERRIDE_KEY, PENDING_KEY], function (got) {
+      chrome.storage.local.get([VERDICT_KEY, REPLIED_KEY, PENDING_KEY], function (got) {
         memory = (got && got[VERDICT_KEY]) || {};
         replied = (got && got[REPLIED_KEY]) || {};
-        overrides = (got && got[OVERRIDE_KEY]) || {};
         pendingReplies = (got && got[PENDING_KEY]) || {};
+        resolve(true);
+      });
+    });
+  }
+
+  function loadPanelPos() {
+    return new Promise(function (resolve) {
+      chrome.storage.local.get([POS_KEY], function (got) {
+        var v = got && got[POS_KEY] && got[POS_KEY].pos;
+        if (v && typeof v.x === 'number' && typeof v.y === 'number' && isFinite(v.x) && isFinite(v.y)) {
+          panelPos = { x: v.x, y: v.y };
+        }
         resolve(true);
       });
     });
@@ -440,7 +453,6 @@
     var all = itemsFromPage().filter(function (it) {
       var v = memory[it.id];
       if (!v) return false;
-      if (overrides[it.id] === 'hide') return false;
       if (WITHHELD.indexOf(v.label) !== -1) return false;
       if (isNoise(it)) return false;
       if (mode === 'queue') return !replied[it.id];
@@ -526,7 +538,7 @@
 
   function panelEligible(it) {
     var v = memory[it.id];
-    return !!v && PANEL_LABELS.indexOf(v.label) !== -1 && !it.mine && overrides[it.id] !== 'hide' &&
+    return !!v && PANEL_LABELS.indexOf(v.label) !== -1 && !it.mine &&
       !it.node.closest('.cs-ext-withheld');
   }
 
@@ -552,6 +564,9 @@
         var rb = b.isRoot ? 1 : 0;
         if (ra !== rb) return rb - ra;
         return likeCount(b) - likeCount(a);
+      }
+      if (sort === 'least') {
+        return likeCount(a) - likeCount(b);
       }
       if (sort === 'unanswered') {
         var ua = replied[a.id] ? 1 : 0;
@@ -629,8 +644,6 @@
         (it.hearted === true ? ' title="Remove the heart from this comment"' : ' title="Heart this comment (creator only)"') +
         ' type="button" aria-pressed="' + (it.hearted === true) + '">' + (it.hearted === true ? '❤ Hearted' : '❤ Heart') + '</button>' : '') +
       '<button class="cs-ext-jump" data-jump="'  + esc(it.id) + '" type="button">Find on page</button>' +
-      '<button class="cs-ext-override" data-override="' + esc(it.id) + '" data-to="hide" type="button" title="Never show this comment">Hide</button>' +
-      '<button class="cs-ext-override" data-override="' + esc(it.id) + '" data-to="show" type="button" title="Always show this comment">Always show</button>' +
       '<span class="cs-ext-status"></span></div></article>';
   }
 
@@ -659,10 +672,115 @@
     writeGrid(grid, html, html);
   }
 
+  /* ----------------------------------------------------------- dragging -- */
+  // The panel is position:fixed, so the browser's viewport is the only box it can
+  // be clamped to. Keep an 8px gutter so the edge is always reachable again.
+  var EDGE = 8;
+
+  function clampPos(x, y, panel) {
+    var w = panel.offsetWidth || 372;
+    var h = panel.offsetHeight || 320;
+    var maxX = Math.max(EDGE, window.innerWidth - w - EDGE);
+    var maxY = Math.max(EDGE, window.innerHeight - h - EDGE);
+    return {
+      x: Math.min(Math.max(EDGE, Math.round(x)), maxX),
+      y: Math.min(Math.max(EDGE, Math.round(y)), maxY)
+    };
+  }
+
+  function applyPanelPos(panel) {
+    if (!panelPos) return;
+    var c = clampPos(panelPos.x, panelPos.y, panel);
+    panelPos = c;
+    // panel.css pins top/right with !important, so these must be important too.
+    panel.style.setProperty('left', c.x + 'px', 'important');
+    panel.style.setProperty('top', c.y + 'px', 'important');
+    panel.style.setProperty('right', 'auto', 'important');
+  }
+
+  function clearPanelPos(panel) {
+    panelPos = null;
+    panel.style.removeProperty('left');
+    panel.style.removeProperty('top');
+    panel.style.removeProperty('right');
+  }
+
+  function onPanelPointerDown(e) {
+    if (dragState) return;
+    if (typeof e.button === 'number' && e.button !== 0) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, select, input, textarea, [contenteditable="true"]')) return;
+    var panel = document.getElementById(PANEL_ID);
+    if (!panel) return;
+    var rect = panel.getBoundingClientRect();
+    dragState = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, moved: false };
+    e.target.classList.add('cs-ext-dragging');
+    if (e.preventDefault) e.preventDefault();
+    document.addEventListener('pointermove', onPanelPointerMove, true);
+    document.addEventListener('pointerup', onPanelPointerUp, true);
+    document.addEventListener('pointercancel', onPanelPointerUp, true);
+  }
+
+  function onPanelPointerMove(e) {
+    if (!dragState) return;
+    var panel = document.getElementById(PANEL_ID);
+    if (!panel) return;
+    var c = clampPos(e.clientX - dragState.dx, e.clientY - dragState.dy, panel);
+    dragState.moved = true;
+    panelPos = c;
+    panel.style.setProperty('left', c.x + 'px', 'important');
+    panel.style.setProperty('top', c.y + 'px', 'important');
+    panel.style.setProperty('right', 'auto', 'important');
+    if (e.preventDefault) e.preventDefault();
+  }
+
+  function onPanelPointerUp() {
+    document.removeEventListener('pointermove', onPanelPointerMove, true);
+    document.removeEventListener('pointerup', onPanelPointerUp, true);
+    document.removeEventListener('pointercancel', onPanelPointerUp, true);
+    var dragged = dragState;
+    dragState = null;
+    var head = document.querySelector('#cs-ext-panel .cs-ext-head');
+    if (head) head.classList.remove('cs-ext-dragging');
+    // Persist only real moves, so a plain click on the header costs no write.
+    if (dragged && dragged.moved && panelPos) {
+      persistEntry(POS_KEY, 'pos', { x: panelPos.x, y: panelPos.y });
+    }
+  }
+
+  function onHeadDblClick() {
+    var panel = document.getElementById(PANEL_ID);
+    if (!panel) return;
+    clearPanelPos(panel);
+    persistEntry(POS_KEY, 'pos', null);
+  }
+
+  // The panel's height changes as cards, digest and status lines appear, which can
+  // push a clamped panel past the bottom edge. Re-clamp on every size change.
+  function watchPanelSize(panel) {
+    if (panelSizeObserver || typeof ResizeObserver === 'undefined' || !panel) return;
+    panelSizeObserver = new ResizeObserver(function () {
+      var el = document.getElementById(PANEL_ID);
+      if (el && panelPos) applyPanelPos(el);
+    });
+    panelSizeObserver.observe(panel);
+  }
+
+  function unwatchPanelSize() {
+    if (!panelSizeObserver) return;
+    panelSizeObserver.disconnect();
+    panelSizeObserver = null;
+  }
+
+  window.addEventListener('resize', function () {
+    var panel = document.getElementById(PANEL_ID);
+    if (panel && panelPos) applyPanelPos(panel);
+  });
+
   function togglePanel() {
     var existing = document.getElementById(PANEL_ID);
     if (existing) {
       existing.remove();
+      unwatchPanelSize();
       document.removeEventListener('keydown', onKeydown);
       panelOpen = false;
       renderBadge();
@@ -676,8 +794,8 @@
     panel.setAttribute('aria-label', 'Comment Shield');
     panel.innerHTML = '<div class="cs-ext-head">' +
       '<div class="cs-ext-logo">🛡</div>' +
-      '<div class="cs-ext-titles"><h3>Comment Shield</h3>' +
-      '<p>Readable comments only</p></div>' +
+      '<div class="cs-ext-titles" title="Drag the header to move this panel. Double-click the header to reset its position."><h3>Comment Shield</h3>' +
+      '<p>Readable comments · drag header to move</p></div>' +
       '<div class="cs-ext-spacer"></div>' +
       '<button class="cs-ext-btn" data-act="judge" type="button">Judge</button>' +
       '<button class="cs-ext-btn" data-act="rejudge" type="button" title="Judge again, ignoring the cache">Re-judge</button>' +
@@ -689,13 +807,20 @@
       '<button class="cs-ext-mode" data-mode="list" type="button">All</button>' +
       '<button class="cs-ext-mode" data-mode="queue" type="button">Reply queue</button>' +
       '<span class="cs-ext-spacer"></span>' +
-      '<select class="cs-ext-sort" aria-label="Sort comments"><option value="likes">Most liked</option><option value="unanswered">Unanswered</option><option value="replies">Threaded</option><option value="newest">Page order</option></select>' +
+      '<select class="cs-ext-sort" aria-label="Sort comments"><option value="likes">Most liked</option><option value="least">Least liked</option><option value="unanswered">Unanswered</option><option value="replies">Threaded</option><option value="newest">Page order</option></select>' +
       '</div>' +
       '<div class="cs-ext-chips"></div>' +
       '<div class="cs-ext-trend"></div>' +
       '<div class="cs-ext-list"></div>';
     panel.setAttribute('data-cs-build', BUILD);
     document.body.appendChild(panel);
+    applyPanelPos(panel);
+    watchPanelSize(panel);
+    var headEl = panel.querySelector('.cs-ext-head');
+    if (headEl) {
+      headEl.addEventListener('pointerdown', onPanelPointerDown);
+      headEl.addEventListener('dblclick', onHeadDblClick);
+    }
 
     panel.addEventListener('click', onPanelClick);
     panel.addEventListener('change', onPanelChange);
@@ -909,15 +1034,6 @@
       await heartComment(hid, hstatus, btn);
       return;
     }
-    if (btn.hasAttribute('data-override')) {
-      var oid = btn.getAttribute('data-override');
-      var to = btn.getAttribute('data-to');
-      overrides[oid] = to;
-      persistEntry(OVERRIDE_KEY, oid, to);
-      renderPanel();
-      updateDigest();
-      return;
-    }
     if (btn.hasAttribute('data-jump')) {
       var jid = btn.getAttribute('data-jump');
       var item = itemsFromPage().filter(function (x) { return x.id === jid; })[0];
@@ -959,18 +1075,35 @@
 
   /* ----------------------------------------------------------------- heart -- */
 
-  var heartBusy = false;
+  // Busy state is per comment and per reaction, not one global flag: a stuck flag
+  // used to block every later click, and two different cards could not run at once.
+  var busyReactions = Object.create(null);
+  var lastPanelReactionAt = 0;
+
+  function reactionBusy(token) { return busyReactions[token] === true; }
+  function anyReactionBusy() {
+    for (var k in busyReactions) { if (busyReactions[k]) return true; }
+    return false;
+  }
+
+  // Re-render from page truth. Resetting the signature guarantees the card is rebuilt,
+  // so a transitional label like 'Removing…' can never survive a failed action.
+  function forcePanelRerender() {
+    gridSig = '';
+    if (panelOpen) renderPanel();
+  }
 
   async function heartComment(id, statusEl, btn) {
-    if (heartBusy) return;
+    var token = 'heart:' + id;
+    if (reactionBusy(token)) return;
     var item = findNode(id);
     if (!item || !panelEligible(item)) { if (statusEl) statusEl.textContent = 'Comment not available'; return; }
     var pageBtn = heartButtonIn(item.node);
     if (!pageBtn || pageBtn.disabled || pageBtn.getAttribute('aria-disabled') === 'true') { if (statusEl) statusEl.textContent = 'Not your video'; return; }
     // Toggle: an accidental heart can be taken back from the panel.
     var wasHearted = heartedState(item.node) === true;
-    heartBusy = true;
-    var old = btn ? btn.textContent : '';
+    busyReactions[token] = true;
+    lastPanelReactionAt = Date.now();
     if (btn) { btn.disabled = true; btn.textContent = wasHearted ? 'Removing…' : 'Hearting…'; }
     try {
       pageBtn.click();
@@ -979,15 +1112,17 @@
         return current && heartedState(current.node) === !wasHearted;
       }, 5000);
       if (!ok) throw new Error(wasHearted ? 'YouTube did not remove the heart' : 'YouTube did not register the heart');
-      heartBusy = false;
       recount();
       var done = cardStatus(id, statusEl);
       if (done) done.textContent = wasHearted ? 'Heart removed' : 'Hearted';
     } catch (e) {
-      heartBusy = false;
+      // Rebuild the card from the page instead of patching a button node that the
+      // last redraw may already have thrown away.
+      forcePanelRerender();
       var failed = cardStatus(id, statusEl);
       if (failed) failed.textContent = e.message;
-      if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = old; }
+    } finally {
+      delete busyReactions[token];
     }
   }
 
@@ -999,14 +1134,14 @@
 
   // YouTube's like control is a real button inside the comment, so clicking it uses the
   // logged-in session. No OAuth, no tab switching, no leaving the panel.
-  var likeBusy = false;
 
   function cardStatus(id, fallback) {
     return document.querySelector('.cs-ext-card[data-cid="' + CSS.escape(id) + '"] .cs-ext-status') || fallback;
   }
 
   async function likeComment(id, statusEl, btn) {
-    if (likeBusy) return;
+    var token = 'like:' + id;
+    if (reactionBusy(token)) return;
     var item = findNode(id);
     if (!item || !panelEligible(item)) { if (statusEl) statusEl.textContent = 'Comment not available'; return; }
     var pageBtn = likeButtonIn(item.node);
@@ -1014,8 +1149,8 @@
     // One button, both directions: pressing an already-liked comment removes the like,
     // so the panel never sends the user back to YouTube to undo it.
     var wasLiked = likedState(item.node) === true;
-    likeBusy = true;
-    var old = btn ? btn.textContent : '';
+    busyReactions[token] = true;
+    lastPanelReactionAt = Date.now();
     if (btn) { btn.disabled = true; btn.textContent = wasLiked ? 'Removing…' : 'Liking…'; }
     try {
       pageBtn.click();
@@ -1025,17 +1160,40 @@
         return current && likedState(current.node) === !wasLiked;
       }, 5000);
       if (!ok) throw new Error(wasLiked ? 'YouTube did not remove the like' : 'YouTube did not register the like');
-      likeBusy = false;
       // Re-render first: the liked state changes the card markup, and that recreates the
       // status node. Writing the message before the redraw got it wiped.
       recount();
       var done = cardStatus(id, statusEl);
       if (done) done.textContent = wasLiked ? 'Like removed' : 'Liked';
     } catch (e) {
-      likeBusy = false;
+      forcePanelRerender();
       var failed = cardStatus(id, statusEl);
       if (failed) failed.textContent = e.message;
-      if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = old; }
+    } finally {
+      delete busyReactions[token];
+    }
+  }
+
+  // Likes and hearts can also be toggled on YouTube itself while the panel is open, and
+  // that never reached the panel: the page observer only watched for added comment
+  // nodes. Compare the rendered cards against page truth and rebuild on any drift.
+  function syncReactionsFromPage() {
+    if (!panelOpen || anyReactionBusy()) return;
+    if (Date.now() - lastPanelReactionAt < 1200) return;
+    var grid = document.querySelector('#cs-ext-panel .cs-ext-list');
+    if (!grid) return;
+    var cards = grid.querySelectorAll('.cs-ext-card');
+    for (var i = 0; i < cards.length; i++) {
+      var cid = cards[i].getAttribute('data-cid');
+      var item = cid ? findNode(cid) : null;
+      if (!item) continue;
+      var domLiked = !!cards[i].querySelector('.cs-ext-like.cs-ext-liked');
+      var domHearted = !!cards[i].querySelector('.cs-ext-heart.cs-ext-hearted');
+      if (domLiked !== (likedState(item.node) === true) ||
+          domHearted !== (heartedState(item.node) === true)) {
+        forcePanelRerender();
+        return;
+      }
     }
   }
 
@@ -1216,6 +1374,7 @@
   async function boot() {
     await loadSettings();
     await loadCache();
+    await loadPanelPos();
     document.addEventListener('click', watchManualReply, true);
     setInterval(checkManualReply, 500);
     var host = null;
@@ -1246,6 +1405,7 @@
         if (host) { observer.observe(host, { childList: true, subtree: true }); scheduleJudge(); }
       }
       if (host && host.querySelector(':is(' + RENDERER_SELECTOR + '):not([' + CLASSIFIED_ATTR + '])') && !busy) scheduleJudge();
+      syncReactionsFromPage();
       // Self-healing badge: YouTube rebuilds the comments header when comments load or
       // the Shorts panel opens, which threw the injected badge away for good.
       if (supportedPage() && !document.querySelector('.cs-ext-badge')) renderBadge();
@@ -1263,8 +1423,7 @@
     }
     if (changes[REPLIED_KEY]) replied = Object.assign(Object.create(null), changes[REPLIED_KEY].newValue);
     if (changes[PENDING_KEY]) pendingReplies = Object.assign(Object.create(null), changes[PENDING_KEY].newValue);
-    if (changes[OVERRIDE_KEY]) overrides = Object.assign(Object.create(null), changes[OVERRIDE_KEY].newValue);
-    if (changes[REPLIED_KEY] || changes[PENDING_KEY] || changes[OVERRIDE_KEY]) recount();
+    if (changes[REPLIED_KEY] || changes[PENDING_KEY]) recount();
     if (changes.cs_settings) {
       settings = changes.cs_settings.newValue || {};
       redactMode = settings.redactMode === 'hide' ? 'hide' : 'redact';

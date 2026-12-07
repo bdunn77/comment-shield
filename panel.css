@@ -228,12 +228,12 @@ html:not([dark]) .cs-ext-withheld::after {
   margin-top: 4px !important; padding: 0 !important; border: none !important;
   background: none !important; color: #60a5fa !important; cursor: pointer !important;
 }
-.cs-ext-inline, .cs-ext-override {
+.cs-ext-inline {
   font-family: inherit !important; font-size: 11px !important; font-weight: 600 !important;
   padding: 5px 9px !important; border-radius: 8px !important; cursor: pointer !important;
   border: 1px solid #4b5563 !important; background: #1f2937 !important; color: #d1d5db !important;
 }
-.cs-ext-inline:hover, .cs-ext-override:hover { background: #374151 !important; border-color: #9ca3af !important; }
+.cs-ext-inline:hover { background: #374151 !important; border-color: #9ca3af !important; }
 .cs-ext-card.cs-ext-active { outline: 2px solid #60a5fa !important; outline-offset: 2px !important; }
 
 html:not([dark]) .cs-ext-digest { background: #f9fafb !important; color: #111827 !important; border-color: #e5e7eb !important; }
@@ -241,7 +241,7 @@ html:not([dark]) .cs-ext-bar, html:not([dark]) .cs-ext-chips { border-color: #e5
 html:not([dark]) .cs-ext-mode { border-color: #9ca3af !important; color: #374151 !important; }
 html:not([dark]) .cs-ext-mode.cs-ext-on { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
 html:not([dark]) .cs-ext-sort { background: #fff !important; color: #111827 !important; border-color: #9ca3af !important; }
-html:not([dark]) .cs-ext-inline, html:not([dark]) .cs-ext-override { background: #f3f4f6 !important; color: #111827 !important; border-color: #9ca3af !important; }
+html:not([dark]) .cs-ext-inline { background: #f3f4f6 !important; color: #111827 !important; border-color: #9ca3af !important; }
 html:not([dark]) .cs-ext-reason { color: #6b7280 !important; }
 
 /* Like and heart are outlined until they are actually on, so neither ever looks
@@ -284,3 +284,16 @@ html:not([dark]) .cs-ext-heart.cs-ext-hearted { background: #e11d48 !important; 
   background: transparent !important; color: inherit !important; border: 1px solid #6b7280 !important;
 }
 .cs-ext-mark:focus-visible { outline: 2px solid #60a5fa !important; outline-offset: 2px !important; }
+
+/* The header is the drag handle for the floating panel (see onPanelPointerDown).
+ * Grabbing it must not select the title text or scroll the page underneath, and it
+ * must not swallow clicks on the header buttons - those are filtered in JS. */
+.cs-ext-head {
+  cursor: grab !important;
+  -webkit-user-select: none !important; user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+.cs-ext-head.cs-ext-dragging, .cs-ext-head.cs-ext-dragging * { cursor: grabbing !important; }
+.cs-ext-head:active { cursor: grabbing !important; }
+.cs-ext-head button, .cs-ext-head select { cursor: pointer !important; }
+#cs-ext-panel { touch-action: none !important; }

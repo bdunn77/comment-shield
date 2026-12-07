@@ -1,0 +1,286 @@
+/* Comment Shield — styles injected on youtube.com.
+ * Scoped with cs-ext- prefixes and !important only where YouTube's own CSS
+ * would otherwise win. Dark-first because YouTube's default is dark. */
+
+.cs-ext-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 8px 0 4px !important;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  background: #1f2937 !important;
+  border: 1px solid #374151 !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  font-size: 12px !important;
+  color: #e5e7eb !important;
+}
+.cs-ext-dot {
+  width: 7px !important; height: 7px !important; border-radius: 50% !important;
+  background: #34d399 !important; flex: none !important;
+}
+.cs-ext-open {
+  margin-left: 4px !important; padding: 3px 9px !important;
+  border-radius: 999px !important; border: 1px solid #4b5563 !important;
+  background: #374151 !important; color: #f3f4f6 !important;
+  font-size: 11.5px !important; font-weight: 600 !important; cursor: pointer !important;
+}
+.cs-ext-open:hover { background: #4b5563 !important; }
+
+/* The floating panel */
+#cs-ext-panel {
+  position: fixed !important;
+  top: 72px !important;
+  right: 20px !important;
+  width: 372px !important;
+  max-height: 78vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  z-index: 2147483000 !important;
+  background: #111827 !important;
+  border: 1px solid #374151 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.55) !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  color: #e5e7eb !important;
+  overflow: hidden !important;
+}
+.cs-ext-head {
+  display: flex !important; align-items: center !important; gap: 9px !important;
+  padding: 11px 13px !important; border-bottom: 1px solid #374151 !important;
+  background: #1f2937 !important;
+}
+.cs-ext-logo { font-size: 17px !important; }
+.cs-ext-titles h3 { margin: 0 !important; font-size: 13.5px !important; font-weight: 650 !important; }
+.cs-ext-titles p { margin: 1px 0 0 !important; font-size: 11px !important; color: #9ca3af !important; }
+.cs-ext-spacer { flex: 1 !important; }
+.cs-ext-btn {
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 600 !important;
+  padding: 5px 10px !important; border-radius: 8px !important; cursor: pointer !important;
+  border: 1px solid #4b5563 !important; background: #374151 !important; color: #f3f4f6 !important;
+}
+.cs-ext-btn:hover { background: #4b5563 !important; }
+.cs-ext-btn.ghost { background: transparent !important; border-color: transparent !important; }
+/* The close button used to be a transparent ghost with a bare ✕, which read as
+ * decoration rather than an action. It now has a visible surface, a border and
+ * the word Close so it is unmistakably a way out of the panel. */
+.cs-ext-close {
+  background: #374151 !important; border-color: #6b7280 !important; color: #f3f4f6 !important;
+  font-weight: 650 !important; padding: 5px 10px !important;
+  display: inline-flex !important; align-items: center !important; gap: 5px !important;
+}
+.cs-ext-close:hover { background: #b91c1c !important; border-color: #ef4444 !important; color: #fff !important; }
+.cs-ext-close:focus-visible { outline: 2px solid #60a5fa !important; outline-offset: 2px !important; }
+html:not([dark]) .cs-ext-close { background: #e5e7eb !important; border-color: #9ca3af !important; color: #111827 !important; }
+html:not([dark]) .cs-ext-close:hover { background: #fecaca !important; border-color: #ef4444 !important; color: #7f1d1d !important; }
+.cs-ext-stats {
+  padding: 8px 13px !important; font-size: 11.5px !important; color: #9ca3af !important;
+  border-bottom: 1px solid #1f2937 !important;
+}
+.cs-ext-list {
+  overflow-y: auto !important; padding: 10px !important;
+  display: flex !important; flex-direction: column !important; gap: 8px !important;
+}
+.cs-ext-empty { font-size: 12px !important; color: #9ca3af !important; padding: 10px !important; line-height: 1.6 !important; }
+.cs-ext-error { color: #fca5a5 !important; }
+.cs-ext-card {
+  background: #1f2937 !important; border: 1px solid #374151 !important;
+  border-radius: 10px !important; padding: 9px 10px !important;
+}
+.cs-ext-top { display: flex !important; align-items: center !important; gap: 7px !important; margin-bottom: 5px !important; }
+.cs-ext-author { font-size: 12px !important; font-weight: 600 !important; color: #f3f4f6 !important; }
+.cs-ext-likes { font-size: 11px !important; color: #9ca3af !important; }
+/* A bare number next to an author reads as ambiguous, so every like count carries
+ * a thumbs-up glyph. Done in CSS so the number stays exactly as YouTube gave it. */
+.cs-ext-likes::before { content: '\1F44D' !important; margin-right: 3px !important; font-size: 10.5px !important; opacity: .85 !important; }
+.cs-ext-likes { display: inline-flex !important; align-items: center !important; white-space: nowrap !important; }
+
+.cs-ext-tag {
+  margin-left: auto !important; font-size: 10px !important; font-weight: 700 !important;
+  padding: 2px 7px !important; border-radius: 999px !important; text-transform: lowercase !important;
+}
+.cs-ext-tag.kind { background: #064e3b !important; color: #6ee7b7 !important; }
+.cs-ext-tag.neutral { background: #1e3a8a !important; color: #93c5fd !important; }
+.cs-ext-tag.critical { background: #78350f !important; color: #fcd34d !important; }
+.cs-ext-text { font-size: 12px !important; line-height: 1.55 !important; color: #e5e7eb !important; }
+.cs-ext-actions { display: flex !important; align-items: center !important; gap: 8px !important; margin-top: 8px !important; flex-wrap: wrap !important; }
+.cs-ext-reply {
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 650 !important;
+  padding: 5px 10px !important; border-radius: 8px !important; cursor: pointer !important;
+  border: none !important; background: #2563eb !important; color: #fff !important;
+}
+.cs-ext-reply:hover { background: #1d4ed8 !important; }
+.cs-ext-reply:disabled { background: #374151 !important; color: #9ca3af !important; }
+/* Find on page used to be a transparent, thin-bordered ghost button next to a solid
+ * blue primary. It was legible but easy to miss, so it now reads as a real
+ * secondary button: filled surface, visible border, same size and weight as the
+ * reply button. It is a different action, not a less important one. */
+.cs-ext-jump {
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 650 !important;
+  padding: 5px 11px !important; border-radius: 8px !important; cursor: pointer !important;
+  border: 1px solid #6b7280 !important; background: #374151 !important; color: #f3f4f6 !important;
+  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+}
+.cs-ext-jump::before { content: '\1F50D' !important; font-size: 11px !important; line-height: 1 !important; }
+.cs-ext-jump:hover { background: #4b5563 !important; border-color: #9ca3af !important; }
+.cs-ext-jump:focus-visible { outline: 2px solid #60a5fa !important; outline-offset: 2px !important; }
+html:not([dark]) .cs-ext-jump { background: #e5e7eb !important; border-color: #9ca3af !important; color: #111827 !important; }
+html:not([dark]) .cs-ext-jump:hover { background: #d1d5db !important; border-color: #6b7280 !important; }
+.cs-ext-status { font-size: 11px !important; color: #9ca3af !important; }
+.cs-ext-spin {
+  display: inline-block !important; width: 12px !important; height: 12px !important;
+  border: 2px solid #4b5563 !important; border-top-color: #60a5fa !important;
+  border-radius: 50% !important; animation: cs-ext-rot .7s linear infinite !important;
+  margin-right: 7px !important; vertical-align: -2px !important;
+}
+@keyframes cs-ext-rot { to { transform: rotate(360deg); } }
+.cs-ext-flash { outline: 2px solid #60a5fa !important; outline-offset: 3px !important; border-radius: 8px !important; }
+
+/* Light theme so it does not look pasted onto light YouTube */
+html:not([dark]) #cs-ext-panel { background: #fff !important; color: #111827 !important; border-color: #e5e7eb !important; }
+html:not([dark]) .cs-ext-head { background: #f9fafb !important; border-color: #e5e7eb !important; }
+html:not([dark]) .cs-ext-card { background: #f9fafb !important; border-color: #e5e7eb !important; }
+html:not([dark]) .cs-ext-text, html:not([dark]) .cs-ext-author { color: #111827 !important; }
+html:not([dark]) .cs-ext-badge { background: #f3f4f6 !important; border-color: #e5e7eb !important; color: #111827 !important; }
+
+/* Withheld comments.
+ * Default mode is redact, not remove: the block keeps its space and the text is
+ * made unreadable. That keeps the page layout stable (display:none used to make the
+ * page jump upward as comments were judged) and clearly marks that something was
+ * filtered without showing it. */
+.cs-ext-withheld {
+  position: relative !important;
+}
+/* Keep layout but remove withheld content from sight, selection and accessibility. */
+.cs-ext-withheld * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+.cs-ext-withheld::after {
+  content: attr(data-cs-label);
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: .2px !important;
+  color: #cbd5e1 !important;
+  background: rgba(15, 23, 42, .55) !important;
+  border: 1px dashed rgba(148, 163, 184, .45) !important;
+  border-radius: 10px !important;
+  pointer-events: none !important;
+  text-transform: lowercase !important;
+}
+html:not([dark]) .cs-ext-withheld::after {
+  color: #334155 !important;
+  background: rgba(241, 245, 249, .72) !important;
+  border-color: rgba(100, 116, 139, .45) !important;
+}
+
+/* Explicit "remove entirely" mode, chosen in options. */
+.cs-ext-removed {
+  display: none !important;
+}
+
+/* ---- v0.3.0 additions: reading queue, filters, digest, insights ---- */
+.cs-ext-digest {
+  padding: 8px 13px !important; font-size: 12px !important; color: #e5e7eb !important;
+  border-bottom: 1px solid #1f2937 !important; background: #111827 !important;
+}
+.cs-ext-muted { color: #9ca3af !important; font-weight: 400 !important; }
+.cs-ext-bar {
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  padding: 7px 10px !important; border-bottom: 1px solid #1f2937 !important; flex-wrap: wrap !important;
+}
+.cs-ext-mode {
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 600 !important;
+  padding: 4px 10px !important; border-radius: 999px !important; cursor: pointer !important;
+  border: 1px solid #4b5563 !important; background: transparent !important; color: #d1d5db !important;
+}
+.cs-ext-mode.cs-ext-on { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
+.cs-ext-sort {
+  font-family: inherit !important; font-size: 11.5px !important; padding: 4px 6px !important;
+  border-radius: 8px !important; border: 1px solid #4b5563 !important;
+  background: #1f2937 !important; color: #e5e7eb !important; cursor: pointer !important;
+}
+.cs-ext-chips { display: flex !important; gap: 6px !important; padding: 6px 10px !important; flex-wrap: wrap !important; }
+.cs-ext-chip {
+  font-family: inherit !important; font-size: 10.5px !important; font-weight: 700 !important;
+  text-transform: uppercase !important; letter-spacing: .02em !important;
+  padding: 3px 9px !important; border-radius: 999px !important; cursor: pointer !important;
+  border: 1px solid #374151 !important; background: transparent !important; color: #6b7280 !important;
+}
+.cs-ext-chip.cs-ext-on { color: #111827 !important; }
+.cs-ext-chip.kind.cs-ext-on { background: #34d399 !important; border-color: #34d399 !important; }
+.cs-ext-chip.neutral.cs-ext-on { background: #9ca3af !important; border-color: #9ca3af !important; }
+.cs-ext-chip.critical.cs-ext-on { background: #fbbf24 !important; border-color: #fbbf24 !important; }
+.cs-ext-trend { padding: 0 10px 6px !important; font-size: 11px !important; line-height: 1.6 !important; }
+.cs-ext-reason { font-size: 10.5px !important; color: #93a3b8 !important; font-style: italic !important; margin-top: 5px !important; }
+.cs-ext-sent { font-size: 10px !important; color: #34d399 !important; font-weight: 700 !important; margin-left: auto !important; }
+.cs-ext-card.cs-ext-answered { opacity: .72 !important; }
+.cs-ext-clamp { display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; }
+.cs-ext-more {
+  font-family: inherit !important; font-size: 10.5px !important; font-weight: 650 !important;
+  margin-top: 4px !important; padding: 0 !important; border: none !important;
+  background: none !important; color: #60a5fa !important; cursor: pointer !important;
+}
+.cs-ext-inline, .cs-ext-override {
+  font-family: inherit !important; font-size: 11px !important; font-weight: 600 !important;
+  padding: 5px 9px !important; border-radius: 8px !important; cursor: pointer !important;
+  border: 1px solid #4b5563 !important; background: #1f2937 !important; color: #d1d5db !important;
+}
+.cs-ext-inline:hover, .cs-ext-override:hover { background: #374151 !important; border-color: #9ca3af !important; }
+.cs-ext-card.cs-ext-active { outline: 2px solid #60a5fa !important; outline-offset: 2px !important; }
+
+html:not([dark]) .cs-ext-digest { background: #f9fafb !important; color: #111827 !important; border-color: #e5e7eb !important; }
+html:not([dark]) .cs-ext-bar, html:not([dark]) .cs-ext-chips { border-color: #e5e7eb !important; }
+html:not([dark]) .cs-ext-mode { border-color: #9ca3af !important; color: #374151 !important; }
+html:not([dark]) .cs-ext-mode.cs-ext-on { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
+html:not([dark]) .cs-ext-sort { background: #fff !important; color: #111827 !important; border-color: #9ca3af !important; }
+html:not([dark]) .cs-ext-inline, html:not([dark]) .cs-ext-override { background: #f3f4f6 !important; color: #111827 !important; border-color: #9ca3af !important; }
+html:not([dark]) .cs-ext-reason { color: #6b7280 !important; }
+
+/* Like and heart are outlined until they are actually on, so neither ever looks
+ * pre-pressed. Once active they fill, and pressing again undoes the action - the whole
+ * loop stays inside the panel. */
+.cs-ext-like, .cs-ext-heart {
+  font-family: inherit !important; font-size: 11.5px !important; font-weight: 650 !important;
+  padding: 5px 11px !important; border-radius: 8px !important; cursor: pointer !important;
+  display: inline-flex !important; align-items: center !important; gap: 4px !important;
+  background: transparent !important; border: 1px solid #4b5563 !important; color: #d1d5db !important;
+}
+.cs-ext-like:hover { background: #1f2937 !important; border-color: #9ca3af !important; }
+.cs-ext-heart:hover { background: #1f2937 !important; border-color: #fb7185 !important; color: #fecdd3 !important; }
+.cs-ext-like:focus-visible, .cs-ext-heart:focus-visible { outline: 2px solid #60a5fa !important; outline-offset: 2px !important; }
+.cs-ext-like:disabled, .cs-ext-heart:disabled { cursor: default !important; }
+.cs-ext-like.cs-ext-liked { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
+.cs-ext-heart.cs-ext-hearted { background: #e11d48 !important; border-color: #f43f5e !important; color: #fff !important; }
+html:not([dark]) .cs-ext-like, html:not([dark]) .cs-ext-heart { background: transparent !important; border-color: #9ca3af !important; color: #374151 !important; }
+html:not([dark]) .cs-ext-like:hover { background: #e5e7eb !important; }
+html:not([dark]) .cs-ext-heart:hover { background: #ffe4e6 !important; border-color: #f43f5e !important; color: #881337 !important; }
+html:not([dark]) .cs-ext-like.cs-ext-liked { background: #2563eb !important; border-color: #2563eb !important; color: #fff !important; }
+html:not([dark]) .cs-ext-heart.cs-ext-hearted { background: #e11d48 !important; border-color: #be123c !important; color: #fff !important; }
+
+/* Keep the panel and controls reachable in narrow browser windows. */
+@media (max-width: 550px) {
+  #cs-ext-panel { top: 54px !important; right: 8px !important; width: min(420px, calc(100vw - 18px)) !important; max-height: calc(100dvh - 64px) !important; }
+  .cs-ext-head { flex-wrap: wrap !important; gap: 6px !important; }
+  .cs-ext-btn { padding: 5px 7px !important; }
+  .cs-ext-bar { flex-wrap: wrap !important; }
+}
+
+/* Keep the title and Close on their own row; controls fit without clipping. */
+.cs-ext-head { flex-wrap: wrap !important; }
+.cs-ext-head .cs-ext-titles { flex: 1 1 50% !important; }
+.cs-ext-head .cs-ext-spacer { display: none !important; }
+.cs-ext-head [data-act]:not([data-act="close"]) { order: 1 !important; white-space: nowrap !important; }
+.cs-ext-mark {
+  font: inherit !important; font-size: 11px !important; font-weight: 600 !important;
+  padding: 5px 9px !important; border-radius: 8px !important; cursor: pointer !important;
+  background: transparent !important; color: inherit !important; border: 1px solid #6b7280 !important;
+}
+.cs-ext-mark:focus-visible { outline: 2px solid #60a5fa !important; outline-offset: 2px !important; }

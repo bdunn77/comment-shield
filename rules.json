@@ -1,0 +1,24 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "accept-encoding",
+          "operation": "set",
+          "value": "identity"
+        }
+      ]
+    },
+    "condition": {
+      "resourceTypes": [
+        "xmlhttprequest"
+      ],
+      "requestDomains": [
+        "llm.agent-zero.ai"
+      ]
+    }
+  }
+]

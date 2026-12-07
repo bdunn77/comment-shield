@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Comment Shield</title>
+  <style>
+    :root { color-scheme: dark light; }
+    body { margin:0; width:272px; padding:14px; background:#0f172a; color:#e5e7eb;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    h1 { font-size:14px; margin:0 0 2px; display:flex; align-items:center; gap:7px; }
+    .sub { font-size:11.5px; color:#94a3b8; margin:0 0 12px; line-height:1.5; }
+    .status { font-size:11.5px; padding:8px 10px; border-radius:8px; background:#1e293b;
+      border:1px solid #334155; color:#cbd5e1; margin-bottom:11px; line-height:1.5; }
+    .status.warn { border-color:#78350f; color:#fcd34d; }
+    button { width:100%; font-family:inherit; font-size:12.5px; font-weight:600;
+      padding:9px 11px; border-radius:9px; border:none; cursor:pointer;
+      background:#2563eb; color:#fff; margin-bottom:7px; }
+    button:hover { background:#1d4ed8; }
+    button.secondary { background:#334155; color:#e5e7eb; }
+    button.secondary:hover { background:#475569; }
+    button:disabled { background:#334155; color:#64748b; cursor:default; }
+    .foot { font-size:10.5px; color:#64748b; margin-top:9px; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <h1>🛡 Comment Shield</h1>
+  <p class="sub">Filter YouTube comments and draft replies for review.</p>
+  <div id="status" class="status">Checking this tab…</div>
+  <button id="judge">Judge this page</button>
+  <button id="panel" class="secondary">Open panel</button>
+  <button id="settings" class="secondary">Settings</button>
+  <div class="foot">Works on YouTube videos and Shorts. Local filtering is available without a key; cloud AI is optional in Settings.</div>
+  <script src="popup.js"></script>
+</body>
+</html>

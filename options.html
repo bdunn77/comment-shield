@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comment Shield settings</title>
+  <style>
+    :root { color-scheme: dark light; }
+    body { margin:0; padding:26px; background:#0f172a; color:#e5e7eb;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { font-size: 12.5px; color:#94a3b8; margin: 0 0 22px; line-height:1.6; }
+    .field { margin-bottom: 17px; }
+    label { display:block; font-size:12.5px; font-weight:600; margin-bottom:6px; }
+    input[type=text], input[type=password], input[type=number], select {
+      width:100%; box-sizing:border-box; font-family:inherit; font-size:13px;
+      padding:9px 11px; border-radius:9px; border:1px solid #334155;
+      background:#1e293b; color:#e5e7eb; outline:none; }
+    input:focus, select:focus { border-color:#3b82f6; }
+    .hint { font-size:11.5px; color:#a7b5ca; margin-top:5px; line-height:1.55; }
+    a { color:#93c5fd; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    button { font-family:inherit; font-size:12.5px; font-weight:650; padding:9px 16px;
+      border-radius:9px; border:none; cursor:pointer; background:#2563eb; color:#fff; }
+    button:hover { background:#1d4ed8; }
+    button.secondary { background:#334155; }
+    button.secondary:hover { background:#475569; }
+    .check { display:flex; gap:9px; align-items:center; font-size:12.5px; }
+    .status { font-size:12px; margin-top:14px; padding:9px 11px; border-radius:9px;
+      background:#1e293b; border:1px solid #334155; color:#cbd5e1; display:none; }
+    .status.ok { display:block; border-color:#065f46; color:#6ee7b7; }
+    .status.bad { display:block; border-color:#7f1d1d; color:#fca5a5; }
+    .note { font-size:11.5px; color:#94a3b8; background:#1e293b; border:1px solid #334155;
+      border-radius:9px; padding:11px 13px; line-height:1.65; margin-bottom:20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Comment Shield</h1>
+    <p class="sub">Filter comments and draft replies you review and post yourself.</p>
+    <div class="note">
+      <b>Local mode is on by default.</b> Keyword filtering and simple reply templates run in your browser. No model account is needed.
+    </div>
+    <div class="field">
+      <label><input id="cloudEnabled" type="checkbox" aria-describedby="cloudNotice"> Enable optional cloud AI</label>
+      <p id="cloudNotice" class="hint">When enabled with your key, the extension sends loaded YouTube comment text and relevant thread excerpts to your chosen OpenAI-compatible provider for automatic judging. Draft and Themes requests also send relevant excerpts; redrafting includes recent generated alternatives, and judging may include your creator vocabulary. Your provider may charge for use. Turn this off any time to return to local mode.</p>
+      <p class="hint"><a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a></p>
+    </div>
+
+    <div class="field">
+      <label for="api_base">API base URL</label>
+      <input id="api_base" type="url" spellcheck="false" autocomplete="off" placeholder="https://api.openai.com/v1">
+      <div class="hint">Any HTTPS endpoint compatible with POST /chat/completions. Include the version path if your provider uses one (for example https://api.openai.com/v1). Local loopback is also accepted.</div>
+    </div>
+
+    <div class="field">
+      <label for="model">Model id</label>
+      <input id="model" type="text" placeholder="e2ee-deepseek-v4-1-flash-1017-abliterated">
+    </div>
+
+    <div class="field">
+      <label for="api_key">API key</label>
+      <input id="api_key" type="password" placeholder="sk-…">
+      <div class="hint">Use your own provider key. It stays in this browser profile and is sent only to that provider for authentication.</div>
+    </div>
+
+    <div class="field">
+      <label for="batch">Comments per request</label>
+      <input id="batch" type="number" min="3" max="20" value="15">
+      <div class="hint">Smaller is gentler on your provider; larger is faster.</div>
+    </div>
+
+    <div class="field">
+      <label for="redactMode">When a comment is harsh or spam</label>
+      <select id="redactMode">
+        <option value="redact">Black it out (keeps the page steady)</option>
+        <option value="hide">Remove it completely</option>
+      </select>
+      <div class="hint">Blacking out keeps the comment's space on the page so nothing jumps while comments are being read.</div>
+    </div>
+
+    <div class="field">
+      <label for="tone">Default reply tone</label>
+      <select id="tone">
+        <option value="warm">Warm and specific</option>
+        <option value="brief">Brief</option>
+        <option value="playful">Playful</option>
+        <option value="grateful">Grateful</option>
+      </select>
+      <div class="hint">Used as the starting point for every drafted reply.</div>
+    </div>
+
+    <div class="field">
+      <label for="vocab">Creator vocabulary</label>
+      <input id="vocab" type="text" placeholder="e.g. coffee crew, holy jazz, the vibes">
+      <div class="hint">Your in-jokes and community terms, comma separated. The judge treats these as friendly, never as insults.</div>
+    </div>
+
+        <div class="row">
+      <button id="save">Save</button>
+      <button id="grant" type="button" class="secondary">Allow this provider</button>
+      <button id="test" class="secondary">Test model</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="export" class="secondary">Export settings</button>
+      <button id="clearHistory" class="secondary">Clear local history</button>
+      <button id="import" class="secondary">Import settings</button>
+      <input id="importFile" type="file" accept="application/json" style="display:none">
+    </div>
+    <div class="hint">Saves your model, tone and vocabulary to a file. The API key is never included, so re-enter it after importing.</div>
+    <div id="status" class="status" role="status"></div>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>

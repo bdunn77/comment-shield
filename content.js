@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var BUILD = '1.3.1';
+  var BUILD = '1.3.2';
   var VERDICT_KEY = 'cs_verdicts';
   var REPLIED_KEY = 'cs_replied';
   var PENDING_KEY = 'cs_pending';

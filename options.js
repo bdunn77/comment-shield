@@ -17,6 +17,9 @@
   // Ready-made providers so nobody has to guess a base URL. Selecting one fills the
   // base and a sensible model id; the key is always the user's own.
   var PRESETS = {
+    // The Agent Zero gateway. Its /models list is public, so this model id is verified
+    // to exist there. It still needs the user's own key, like every other provider.
+    agentzero: { base: 'https://llm.agent-zero.ai/v1', model: 'e2ee-deepseek-v4-1-flash-1017-abliterated' },
     openai: { base: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
     openrouter: { base: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
     groq: { base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },

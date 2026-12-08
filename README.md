@@ -64,9 +64,13 @@ Requires Chrome/Brave/Edge 120 or newer. Not published on any extension store.
 4. Click **Allow this provider**, then **Save**, then **Test model**.
 5. Turn on **Enable optional cloud AI**.
 
-Supported out of the box: OpenAI, OpenRouter, Groq, DeepSeek, Together AI, Mistral,
-Venice AI, Mordiem, and a local Ollama server. Any service exposing
+Supported out of the box: Agent Zero, OpenAI, OpenRouter, Groq, DeepSeek, Together AI,
+Mistral, Venice AI, Mordiem, and a local Ollama server. Any service exposing
 `POST /chat/completions` works.
+
+**Agent Zero** (`llm.agent-zero.ai`) is a multi-provider gateway — one key, many models.
+Its catalogue is public at `https://llm.agent-zero.ai/v1/models`, and the prefilled model
+`e2ee-deepseek-v4-1-flash-1017-abliterated` is verified to exist there.
 
 Venice AI is prefilled with `venice-uncensored-1-2`. Mordiem is prefilled with its base URL
 only, because its model catalogue requires an account to read — enter the exact model id from

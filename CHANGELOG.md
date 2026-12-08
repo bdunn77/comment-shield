@@ -2,6 +2,17 @@
 
 All notable changes to Comment Shield. This project uses semantic versioning.
 
+## 1.3.2
+
+- Restores the **Agent Zero gateway** (`llm.agent-zero.ai`) as a provider preset, with the
+  model id verified against its public `/models` catalogue. Enter your own key to use it.
+
+## 1.3.1
+
+- Provider presets for **Venice AI** (`venice-uncensored-1-2`, verified against the live
+  model list) and **Mordiem** (base URL only; its catalogue needs an account to read).
+- Repository made public, `v1.3.1` release published.
+
 ## 1.3.0
 
 - **Cloud AI now ships empty.** No default provider, no default model. Nothing is contacted

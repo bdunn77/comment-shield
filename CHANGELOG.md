@@ -6,8 +6,9 @@ All notable changes to Comment Shield. This project uses semantic versioning.
 
 - **Cloud AI now ships empty.** No default provider, no default model. Nothing is contacted
   until the user chooses one. Removes the publisher-run gateway as an implicit default.
-- **Provider presets** in Settings: OpenAI, OpenRouter, Groq, DeepSeek, Together AI, Mistral
-  and local Ollama, each filling in a base URL and model id.
+- **Provider presets** in Settings: OpenAI, OpenRouter, Groq, DeepSeek, Together AI, Mistral,
+  Venice AI, Mordiem and local Ollama, each filling in a base URL and, where it is public,
+  a model id.
 - Clear guidance that a ChatGPT Plus/Pro subscription is **not** API access.
 - README rewritten for GitHub discovery: install paths, provider setup, data handling,
   and the OpenAI subscription-vs-API distinction.

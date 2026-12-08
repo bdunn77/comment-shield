@@ -24,6 +24,12 @@
     together: { base: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
     mistral: { base: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
     ollama: { base: 'http://localhost:11434/v1', model: 'llama3.1' },
+    // Venice exposes a public OpenAI-compatible /models list; venice-uncensored-1-2
+    // is its long-standing text model and is safe to prefill.
+    venice: { base: 'https://api.venice.ai/api/v1', model: 'venice-uncensored-1-2' },
+    // Mordiem's model catalogue needs an account to read (/models returns 401 without
+    // a key), so the base is filled and the model id is left for the user's dashboard.
+    mordiem: { base: 'https://api.mordiem.com/api/v1', model: '' },
   };
 
   var presetEl = $('preset');
@@ -32,10 +38,12 @@
       var p = PRESETS[presetEl.value];
       if (!p) return;
       $('api_base').value = p.base;
-      if (!$('model').value.trim() || Object.keys(PRESETS).some(function (k) { return PRESETS[k].model === $('model').value.trim(); })) {
-        $('model').value = p.model;
-      }
-      status('Filled in ' + p.base + ' — now paste your own API key, then Save and Allow this provider.', 'ok');
+      var known = Object.keys(PRESETS).some(function (k) { return PRESETS[k].model && PRESETS[k].model === $('model').value.trim(); });
+      // A preset with no published model id leaves whatever the user already typed.
+      if (p.model && (!$('model').value.trim() || known)) $('model').value = p.model;
+      status('Filled in ' + p.base + (p.model ? ' with model ' + p.model :
+        ' — enter the exact model id from your account dashboard') +
+        ', then paste your own API key, Save, and Allow this provider.', 'ok');
     });
   }
 

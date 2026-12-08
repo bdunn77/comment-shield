@@ -64,8 +64,13 @@ Requires Chrome/Brave/Edge 120 or newer. Not published on any extension store.
 4. Click **Allow this provider**, then **Save**, then **Test model**.
 5. Turn on **Enable optional cloud AI**.
 
-Supported out of the box: OpenAI, OpenRouter, Groq, DeepSeek, Together AI, Mistral, and a
-local Ollama server. Any service exposing `POST /chat/completions` works.
+Supported out of the box: OpenAI, OpenRouter, Groq, DeepSeek, Together AI, Mistral,
+Venice AI, Mordiem, and a local Ollama server. Any service exposing
+`POST /chat/completions` works.
+
+Venice AI is prefilled with `venice-uncensored-1-2`. Mordiem is prefilled with its base URL
+only, because its model catalogue requires an account to read — enter the exact model id from
+your Mordiem dashboard.
 
 ### 👉 “Can I just sign in with my ChatGPT account?”
 

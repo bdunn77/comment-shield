@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Comment Shield",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Filter YouTube comments and draft replies with local rules or your own OpenAI-compatible provider.",
   "permissions": [
     "storage",

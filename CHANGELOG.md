@@ -2,6 +2,12 @@
 
 All notable changes to Comment Shield. This project uses semantic versioning.
 
+## 1.3.3
+
+- Fixes the privacy notice, which still claimed comments went to the Agent Zero gateway
+  "by default". It now states plainly that cloud AI ships unconfigured with no default
+  provider or model, and names the gateway only as one example among several.
+
 ## 1.3.2
 
 - Restores the **Agent Zero gateway** (`llm.agent-zero.ai`) as a provider preset, with the
